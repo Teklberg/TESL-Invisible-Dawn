@@ -6,17 +6,17 @@ TESL: Invisible Dawn brings offline play and Private Duel with Steam friends to 
 
 1. Close *The Elder Scrolls: Legends*. In the Steam library, right-click the game and choose **Manage → Browse local files**. This opens the folder containing `The Elder Scrolls Legends.exe`.
 2. Download `TESL-Invisible-Dawn-Launcher.exe` from the latest release. Put it beside `The Elder Scrolls Legends.exe`, or run it from another folder and select the game installation. [Latest release](https://github.com/Teklberg/TESL-Invisible-Dawn/releases/latest)
-3. Run the launcher. It checks for a signed update automatically and shows progress in its blue bar. Click **Play** when ready. Use **Check for update** to run the check again. The launcher leaves `.offline-user-data` alone. If the update check fails, you can still play an installed copy offline. On a new profile, follow the onboarding prompts to reach the main menu.
+3. Run the launcher. While TESL is closed, it automatically checks for signed launcher and game updates and shows progress in its blue bar. It reopens after updating itself. Click **Play** when ready, or use **Check for update** to check again. The launcher leaves `.offline-user-data` alone. If the update check fails, you can still play an installed copy offline. On a new profile, follow the onboarding prompts to reach the main menu.
 
-The signed manifest verifies update files. Windows Authenticode is separate, and this launcher has no Authenticode signature.
+Windows SmartScreen may flag this launcher because it has no Authenticode signature. Get it from the official project release and compare its SHA-256 with `SHA256SUMS.txt`. The launcher uses separately signed manifests to verify its own updates and the game files.
 
-If you use the original launcher from Preview 14, download the current launcher once. It stays open while you play and after you close the game. [Latest release](https://github.com/Teklberg/TESL-Invisible-Dawn/releases/latest)
+If you use a launcher from Preview 14 or 15, close it and replace it once with the current `TESL-Invisible-Dawn-Launcher.exe`. Keep that filename so it can update itself. If Windows adds a suffix such as `(1)`, move the old copy out first and rename the new copy to the exact filename. Preview 15.1 updates the launcher. The game files remain at Preview 15. [Latest release](https://github.com/Teklberg/TESL-Invisible-Dawn/releases/latest)
 
 For a manual install, download the full Friends archive ending in `-with-BepInEx.zip` from the same release. Check its SHA-256 against the published checksum, extract the ZIP beside the game executable with its folder structure intact, and open the game executable. Keep the existing `.offline-user-data` folder to preserve saved decks and progress. Use the compact archive ending in `-update.zip` only if your installed preview is listed in the release notes. The release notes also explain how to make an updated copy of an older Friends ZIP. [Release notes](https://github.com/Teklberg/TESL-Invisible-Dawn/releases/latest)
 
 ## Report a bug
 
-In the launcher, click **Report a bug**, enter a title and describe what happened, then click **Submit report**. The launcher sends the title and text you entered to the maintainer for manual review. You can submit without a GitHub login. The form sends no logs or saves. Leave out passwords, account details, and other sensitive information.
+In the launcher, click **Report a bug** to open the report window. Enter a title and describe what happened, then click **Submit report**. The launcher sends the title and text you entered to the maintainer for manual review. You can submit without a GitHub login. The form sends no logs or saves. Leave out passwords, account details, and other sensitive information. The launcher waits to restart while the report window is open or an unsent draft remains.
 
 ## Play or watch a Private Duel
 

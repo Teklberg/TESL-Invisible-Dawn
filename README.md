@@ -6,19 +6,27 @@ TESL: Invisible Dawn brings offline play and Private Duel with Steam friends to 
 
 1. Close *The Elder Scrolls: Legends*. In the Steam library, right-click the game and choose **Manage → Browse local files**. This opens the folder containing `The Elder Scrolls Legends.exe`.
 2. Download `TESL-Invisible-Dawn-Launcher.exe` from the latest release. Put it beside `The Elder Scrolls Legends.exe`, or run it from another folder and select the game installation. [Latest release](https://github.com/Teklberg/TESL-Invisible-Dawn/releases/latest)
-3. Run the launcher. It verifies signed updates, installs new files, and can remove obsolete mod files identified by the update. It leaves `.offline-user-data` alone. If the update check fails, you can still play an installed copy offline. On a new profile, follow the onboarding prompts to reach the main menu.
+3. Run the launcher. It checks for a signed update automatically and shows progress in its blue bar. Click **Play** when ready. Use **Check for update** to run the check again. The launcher leaves `.offline-user-data` alone. If the update check fails, you can still play an installed copy offline. On a new profile, follow the onboarding prompts to reach the main menu.
 
 The signed manifest verifies update files. Windows Authenticode is separate, and this launcher has no Authenticode signature.
 
-For a manual install, download the full `TESL-Private-Duel-Preview14-with-BepInEx.zip` Friends archive from the same release. Check its SHA-256 against the published checksum, extract the ZIP beside the game executable with its folder structure intact, and open the game executable. Keep the existing `.offline-user-data` folder to preserve saved decks and progress. The compact update ZIP upgrades an existing Friends installation from Preview 6–13. The release notes also explain how to make an updated copy of an older Friends ZIP. [Release notes](https://github.com/Teklberg/TESL-Invisible-Dawn/releases/latest)
+If you use the original launcher from Preview 14, download the current launcher once. It stays open while you play and after you close the game. [Latest release](https://github.com/Teklberg/TESL-Invisible-Dawn/releases/latest)
+
+For a manual install, download the full Friends archive ending in `-with-BepInEx.zip` from the same release. Check its SHA-256 against the published checksum, extract the ZIP beside the game executable with its folder structure intact, and open the game executable. Keep the existing `.offline-user-data` folder to preserve saved decks and progress. Use the compact archive ending in `-update.zip` only if your installed preview is listed in the release notes. The release notes also explain how to make an updated copy of an older Friends ZIP. [Release notes](https://github.com/Teklberg/TESL-Invisible-Dawn/releases/latest)
+
+## Report a bug
+
+In the launcher, click **Report a bug**, enter a title and describe what happened, then click **Submit report**. The launcher sends the title and text you entered to the maintainer for manual review. You can submit without a GitHub login. The form sends no logs or saves. Leave out passwords, account details, and other sensitive information.
 
 ## Play or watch a Private Duel
 
 - Click the bottom-left **Social** icon from the main menu, Collection, or a duel to open the original Friends panel. It shows verified mod users and Steam friends you added to Social. To find a Steam friend, click the yellow **Add Friend** button. In **Friend Search**, type their Steam display name in **Enter a Steam Username**, click **OK**, select a result, and click **Accept**. This saves them to the local list for your Steam account. A friend who has yet to run the mod appears as **Unverified**.
 - To play, select a friend who is playing TESL and click the crossed-swords **Invite** button. Your friend can accept from the in-game notification or Social. Each player then chooses a deck. The host's game randomly assigns the first turn, with a 50% chance for either player in each duel, including rematches.
-- Social shows a version advisory when it detects another preview. Compatible previews can still connect. Use the same preview if you have trouble connecting.
+- Hover to enlarge a card while it animates. You can also select a Summon target or use the decline control while the animation plays if the game offers that choice.
+- On your turn in a Private Duel, hovering over a public board card shows the original green highlight on your opponent’s board. Hovering over a card in your hand raises its card back on their board. Update both copies for these hover effects.
+- Social shows a version advisory when it detects another preview. Compatible previews can still connect. Private Duels use the host’s rules, so update the host’s copy to get card fixes. Use the same preview if you have trouble connecting.
 - To watch, click the gold eye **Spectate** button next to a Steam friend in an ongoing Private Duel. Friendship with either player is enough. Both players are notified when you join. You watch both players on the original animated TESL board. Open the gear menu and choose **Leave Spectator Mode** to exit.
-- Spectators can see both hands by default. Under the Friends list, above the three bottom buttons, choose **Hide my hand from everyone** or **Hide my hand from non-friends**. Each setting applies to your own hand. A hidden hand shows the original card backs.
+- Spectators can see both hands by default. Under **Spectator Hand Visibility**, below the Friends list and above the three bottom buttons, choose **Hide my hand from everyone** or **Hide my hand from non-friends**. Each setting applies to your own hand. A hidden hand shows the original card backs.
 - To remove a manually added friend from your local list, select them and click the minus button.
 
 ## Attribution and licenses

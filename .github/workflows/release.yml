@@ -1,0 +1,153 @@
+name: Publish verified assets
+on:
+  push:
+    branches: [release-staging]
+permissions:
+  contents: write
+concurrency:
+  group: staging-promotion
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'Teklberg/TESL-Invisible-Dawn' && startsWith(github.event.head_commit.message, 'Publish ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Verify staging and promote a new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import hashlib
+          import re
+
+          TAG = r"v1\.0\.11-preview[1-9][0-9]{0,5}(?:\.[1-9][0-9]{0,5})?"
+          MESSAGE = rf"Publish ({TAG}) from ({TAG})"
+          LEGACY = ("TESL-Invisible-Dawn-Launcher.exe", "invisible-dawn-launcher.json", "invisible-dawn-launcher.sig")
+          V2 = ("TESL-Invisible-Dawn-Launcher-v2.bin", "invisible-dawn-launcher-v2.json", "invisible-dawn-launcher-v2.sig")
+          SUM = "SHA256SUMS.txt"
+          BOOT = "v1.0.11-preview15.2"
+          BRIDGE = "v1.0.11-preview15.3"
+          REPO = "Teklberg/TESL-Invisible-Dawn"
+          BRANCH = "release-staging"
+          WORKFLOW = ".github/workflows/release.yml"
+
+
+          def require(ok, message):
+              if not ok:
+                  raise SystemExit(message)
+
+
+          def version(tag):
+              require(re.fullmatch(TAG, tag), "Invalid release tag")
+              parts = tag.split("preview")[1].split(".")
+              return int(parts[0]), int(parts[1]) if len(parts) == 2 else 0
+
+
+          def names(tag):
+              n = version(tag)[0]
+              prefix = f"TESL-Private-Duel-Preview{n}"
+              return {*LEGACY, *V2, SUM, "invisible-dawn-stable.json", "invisible-dawn-stable.sig",
+                      prefix + "-with-BepInEx.zip", prefix + "-update.zip"}
+
+
+          def digest(data):
+              return hashlib.sha256(data).hexdigest()
+
+
+          def validate(tag, base, files, latest):
+              require(version(tag) > version(base) >= version(BOOT), "Out of order")
+              require(latest["tag_name"] == base and not latest["draft"] and not latest["prerelease"], "Stale release base")
+              require(set(files) == names(tag) and all(files.values()), "Unexpected files")
+              expected = "".join(f"{digest(files[n])}  {n}\n" for n in sorted(names(tag) - {SUM}))
+              require(files[SUM] == expected.encode("ascii"), "Wrong checksum manifest")
+              prior = {row["name"]: row["digest"] for row in latest["assets"]}
+              if version(tag)[0] == version(base)[0]:
+                  game = names(tag) - set(LEGACY) - set(V2) - {SUM}
+                  require(all(prior[n] == "sha256:" + digest(files[n]) for n in game), "Game changed in launcher-only release")
+              if base == BOOT:
+                  require(tag == BRIDGE and set(prior) == names(base) - set(V2), "Invalid first promotion")
+                  require(all(files[a] == files[b] for a, b in zip(LEGACY, V2)), "Bridge files differ")
+              else:
+                  require(set(prior) == names(base), "Unexpected previous release assets")
+                  require(all(prior[n] == "sha256:" + digest(files[n]) for n in LEGACY), "Legacy files changed")
+
+
+          def verify_assets(rows, files):
+              require(len(rows) == len(files) and {r["name"] for r in rows} == set(files), "Unexpected release assets")
+              for row in rows:
+                  content = files[row["name"]]
+                  require(row["state"] == "uploaded" and row["size"] == len(content)
+                          and row["digest"] == "sha256:" + digest(content), "Uploaded digest mismatch")
+
+          import json
+          import os
+          from pathlib import Path
+          from http.client import HTTPSConnection
+          import subprocess
+          from urllib.parse import quote
+
+
+          def api(path, method="GET", payload=None, upload=False):
+              host = "uploads.github.com" if upload else "api.github.com"
+              conn = HTTPSConnection(host, timeout=90)
+              try:
+                  body = payload if upload or payload is None else json.dumps(payload).encode()
+                  conn.request(method, "/repos/" + REPO + path, body, {
+                      "User-Agent": "Invisible-Dawn-Releases",
+                      "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                      "Content-Type": "application/octet-stream" if upload else "application/json"})
+                  reply = conn.getresponse()
+                  require(reply.status in (200, 201), f"{method} failed: HTTP {reply.status}")
+                  return json.load(reply)
+              finally:
+                  conn.close()
+
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], env={k: v for k, v in os.environ.items() if k != "GH_TOKEN"})
+
+
+          def promote():
+              event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+              match = re.fullmatch(MESSAGE, event["head_commit"]["message"].rstrip("\n"))
+              if not match:
+                  print("No release requested")
+                  return
+              tag, base = match.groups()
+              sha = os.environ["GITHUB_SHA"]
+              require(event["repository"]["full_name"] == REPO and event["ref"] == "refs/heads/" + BRANCH
+                      and not event["forced"] and event["after"] == sha, "Invalid release event")
+              git("init", "--quiet")
+              git("fetch", "--quiet", "--depth=1", "--no-tags", "https://github.com/" + REPO + ".git", "refs/heads/" + BRANCH)
+              require(git("rev-parse", "FETCH_HEAD").decode().strip() == sha, "Not staging tip")
+              tree = git("ls-tree", "-r", "--format=%(objectmode) %(path)", sha).decode().splitlines()
+              require(set(tree) == {"100644 " + WORKFLOW} | {"100644 assets/" + n for n in names(tag)}, "Unexpected staging files")
+              files = {n: git("show", sha + ":assets/" + n) for n in names(tag)}
+              validate(tag, base, files, api("/releases/latest"))
+              require(not git("ls-remote", "--tags", "https://github.com/" + REPO + ".git", "refs/tags/" + tag), "Tag exists")
+              main = api("/git/ref/heads/main")["object"]["sha"]
+              preview = tag.split("preview")[1]
+              n = version(tag)[0]
+              scope = f"Game files remain at Preview {n}." if n == version(base)[0] else f"Includes game Preview {n}."
+              body = (f"{scope}\n\nThis unofficial mod requires your own installed Windows Steam copy of "
+                      "The Elder Scrolls: Legends. Start TESL-Invisible-Dawn-Launcher.exe with the game closed. "
+                      "Updates install at the next check. The v2.bin file is for automatic updates only.\n\n"
+                      "The manual update ZIP targets the immediately preceding game preview. "
+                      "For older installations use the full ZIP.")
+              draft = api("/releases", "POST", {"tag_name": tag, "target_commitish": main,
+                          "name": "TESL: Invisible Dawn Preview " + preview, "body": body, "draft": True, "prerelease": False})
+              path = "/releases/" + str(draft["id"])
+              for n in sorted(files):
+                  api(path + "/assets?name=" + quote(n), "POST", files[n], True)
+              verify_assets(api(path + "/assets?per_page=100"), files)
+              require(api("/git/ref/heads/" + BRANCH)["object"]["sha"] == sha, "Staging advanced")
+              require(api("/git/ref/heads/main")["object"]["sha"] == main, "Main advanced")
+              validate(tag, base, files, api("/releases/latest"))
+              require(not git("ls-remote", "--tags", "https://github.com/" + REPO + ".git", "refs/tags/" + tag), "Tag exists")
+              published = api(path, "PATCH", {"draft": False, "make_latest": "true"})
+              require(not published["draft"] and published["tag_name"] == tag, "Publication failed")
+              print("Published", tag)
+
+
+          promote()
